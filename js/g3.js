@@ -1,0 +1,116 @@
+/* ---------- Объём: шерстяная нить, свет и тени. Без библиотек, прямо на видеокарте ----------
+   Одна сцена на холст. Если видеокарта не умеет, страница берёт плоскую нить из core.js */
+const G3 = (() => {
+  const LIVE = new Set(), lin = x => { const c = parseInt(x.slice(1), 16); return [c >> 16, c >> 8 & 255, c & 255].map(v => (v / 255) ** 2.2); };
+  const norm = a => { const l = Math.hypot(...a) || 1; return a.map(x => x / l); }, sub = (a, b) => [a[0] - b[0], a[1] - b[1], a[2] - b[2]], crs = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]], dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
+  const mul = (a, b) => { const o = new Float32Array(16); for (let c = 0; c < 4; c++) for (let r = 0; r < 4; r++) o[c * 4 + r] = a[r] * b[c * 4] + a[4 + r] * b[c * 4 + 1] + a[8 + r] * b[c * 4 + 2] + a[12 + r] * b[c * 4 + 3]; return o; };
+  const persp = (fov, as, n, f, sx = 0, sy = 0) => { const t = 1 / Math.tan(fov / 2); return new Float32Array([t / as, 0, 0, 0, 0, t, 0, 0, -sx, -sy, (f + n) / (n - f), -1, 0, 0, 2 * f * n / (n - f), 0]); };
+  const ortho = (s, n, f) => new Float32Array([1 / s, 0, 0, 0, 0, 1 / s, 0, 0, 0, 0, 2 / (n - f), 0, 0, 0, (f + n) / (n - f), 1]);
+  const look = (e, t, up = [0, 1, 0]) => { const z = norm(sub(e, t)), x = norm(crs(up, z)), y = crs(z, x); return new Float32Array([x[0], y[0], z[0], 0, x[1], y[1], z[1], 0, x[2], y[2], z[2], 0, -dot(x, e), -dot(y, e), -dot(z, e), 1]); };
+  const rot = (ax, a) => { const [x, y, z] = norm(ax), c = Math.cos(a), s = Math.sin(a), k = 1 - c; return new Float32Array([c + x * x * k, y * x * k + z * s, z * x * k - y * s, 0, x * y * k - z * s, c + y * y * k, z * y * k + x * s, 0, x * z * k + y * s, y * z * k - x * s, c + z * z * k, 0, 0, 0, 0, 1]); };
+  const at3 = (p, s = 1, R) => { const S3 = typeof s === 'number' ? [s, s, s] : s, M = R ? new Float32Array(R) : new Float32Array([1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1]); for (let c = 0; c < 3; c++) for (let r = 0; r < 3; r++) M[c * 4 + r] *= S3[c]; M[12] = p[0]; M[13] = p[1]; M[14] = p[2]; return M; };
+
+  /* Белая студия: ровный глянцевый пол, мягкий свет, шёлк, фарфор и тонкий металл.
+     kind: 0 шёлковый шнур, 1 фарфор, 2 пол, 3 ворс, 4 лист, 5 металл */
+  const VS = `#version 300 es
+precision highp float;precision highp int;layout(location=0)in vec3 p;layout(location=1)in vec3 n;layout(location=2)in vec3 t;layout(location=3)in vec2 uv;layout(location=4)in vec3 c;
+uniform mat4 VP,M;uniform vec3 iS;uniform float fat;uniform int kind;uniform vec2 off,mir;out vec3 P,N,T,C;out vec2 U;
+void main(){vec3 q=p+n*fat;if(kind==2)q.xz+=off;
+vec4 w=M*vec4(q,1);P=w.xyz;N=mat3(M)*(n*iS);T=mat3(M)*t;U=uv;C=c;if(mir.x>.5)w.y=2.*mir.y-w.y;gl_Position=VP*w;}`;
+  const FS = `#version 300 es
+precision highp float;precision highp int;precision highp sampler2DShadow;in vec3 P,N,T,C;in vec2 U;out vec4 o;uniform vec3 col,eye,sun,bg;uniform int kind;uniform mat4 LP;uniform sampler2DShadow sh;uniform vec2 fog,res,mir;uniform vec4 bs;uniform float fz,dark,fadeB,texel,ply,gls;
+float h1(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
+float ns(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h1(i),h1(i+vec2(1,0)),f.x),mix(h1(i+vec2(0,1)),h1(i+vec2(1,1)),f.x),f.y);}
+float shade(vec3 p,vec3 n){vec4 s=LP*vec4(p+n*.012,1);vec3 q=s.xyz*.5+.5;if(q.x<0.||q.y<0.||q.x>1.||q.y>1.||q.z>1.)return 1.;float a=fract(52.9829*fract(dot(gl_FragCoord.xy,vec2(.06711,.00584))))*6.283,r=0.;for(int i=0;i<20;i++){float k=sqrt((float(i)+.5)/20.),g=float(i)*2.39996+a;r+=texture(sh,vec3(q.xy+vec2(cos(g),sin(g))*k*texel,q.z-.0005-k*texel*.02));}vec2 e=smoothstep(0.,.08,min(q.xy,1.-q.xy));return mix(1.,r/20.,e.x*e.y);}
+vec3 env(vec3 r){vec3 k=mix(vec3(.94),vec3(.24,.29,.3),smoothstep(-.3,.02,r.y));k=mix(k,vec3(1.),smoothstep(.08,.55,r.y));k+=vec3(1.6)*smoothstep(.9,.97,dot(r,normalize(vec3(-.5,.75,.45))));k+=vec3(.7)*smoothstep(.88,.95,dot(r,normalize(vec3(.8,.4,.35))));return mix(k,k*vec3(.3,.42,.45),dark);}
+/* Мягкая тень у самого основания клубка */
+float near(vec3 p,vec3 n){if(bs.w<=0.)return 1.;vec3 d=bs.xyz-p;float l=length(d);return 1.-clamp(dot(n,d/l),0.,1.)*pow(min(1.,bs.w/l),2.6)*.86;}
+void main(){vec3 n=normalize(N),ey=mir.x>.5?vec3(eye.x,2.*mir.y-eye.y,eye.z):eye,v=normalize(ey-P);float s=shade(P,n),al=1.;vec3 r;
+if(kind==2||kind==4){float w=(1.-s)*mix(.34,.55,dark),q=kind==2?near(P,n):1.;r=bg*mix(vec3(1.),mix(vec3(.5,.56,.57),vec3(.2),dark),w)*mix(mix(vec3(.42,.45,.46),vec3(.1),dark),vec3(1.),q);if(gls>0.){float f=1.-clamp(dot(n,v),0.,1.);al=1.-gls*(.3+.7*f*f*f);}}
+else if(kind==0||kind==3){vec3 t=normalize(T),b=cross(n,t);float ph=U.y*3.+U.x*.8,y=(fract(ph/6.2832)*2.-1.)*ply,q=mix(1.,sqrt(max(0.,1.-y*y)),step(.01,ply));vec3 D=normalize(b*.8+t*.5);
+if(kind==3){float z=ns(vec2(U.y*26.+U.x*7.,U.x*3.1));if(z<fz)discard;}
+float f=ns(vec2(y*11.+U.x*.5,U.x*.42+U.y*(1.-ply)*2.)),g=1.;vec3 m=normalize(n*(.4+.6*q)+D*(y*.72+(f-.5)*.1));if(bs.w>0.&&ply<.5){vec3 u=normalize(P-bs.xyz);g=smoothstep(-.35,.8,dot(n,u));m=normalize(mix(n,u,.45));}
+float ao=mix(.5,1.,q)*mix(.34,1.,g),d=clamp((dot(m,sun)+.22)/1.22,0.,1.),nv=clamp(dot(m,v),0.,1.),up=m.y*.5+.5;vec3 a=col*C*(.94+.12*f),hh=normalize(v+sun);
+float t1=dot(normalize(t+n*.1),hh),t2=dot(normalize(t-n*.16),hh),s1=pow(max(0.,1.-t1*t1),60.),s2=pow(max(0.,1.-t2*t2),9.),lit=clamp(dot(n,sun)*1.4+.25,0.,1.)*mix(.12,1.,s);
+r=a*ao*(mix(vec3(.4,.38,.4),vec3(.95,.97,1.),up)*.5+d*d*mix(.16,1.,s)*vec3(1.16,1.1,1.05));
+r+=(a*1.9+vec3(.03))*s2*.42*ao*lit*smoothstep(0.,.5,dot(m,hh));r+=mix(a*4.,vec3(1.,.93,.91),.34)*s1*.5*ao*lit*smoothstep(.35,.9,dot(m,hh));
+r+=(a*.8+.05)*pow(1.-nv,3.2)*.6*ao*mix(.6,1.,s)*up;if(kind==3)r*=1.1;}
+else if(kind==5){vec3 a=col*C;float nv=clamp(dot(n,v),0.,1.);r=env(reflect(-v,n))*mix(a*1.5+.1,vec3(1.),.12+.7*pow(1.-nv,4.))*mix(.75,1.,s);r+=pow(max(dot(n,normalize(v+sun)),0.),220.)*2.2*s;}
+else{float nv=clamp(dot(n,v),0.,1.),d=clamp((dot(n,sun)+.2)/1.2,0.,1.),q=near(P,n);vec3 a=col*C;float F=.04+.96*pow(1.-nv,5.);r=a*(mix(vec3(.66,.71,.72),vec3(1.),n.y*.5+.5)*.6+d*mix(.42,1.,s)*.5)*mix(vec3(.42,.45,.46),vec3(1.),q);r+=(env(reflect(-v,n))-mix(.55,.1,dark))*F*.7+pow(max(dot(n,normalize(v+sun)),0.),240.)*1.6*s;if(gls>0.)al=1.-gls*(.3+.7*pow(1.-nv,3.))*step(.9,n.y);}
+r=max(r,0.);if(kind!=2&&kind!=4)r=mix(r,r*(1.+r*.04)/(1.+max(r-1.,0.)),.9);float d=length(ey-P);r=mix(r,bg,smoothstep(fog.x,fog.y,d));float fb=smoothstep(0.,fadeB,gl_FragCoord.y/res.y+.0001);r=mix(bg,r,fb);o=vec4(pow(r,vec3(1./2.2)),mix(1.,al,fb));}`;
+  const DV = `#version 300 es
+precision highp float;layout(location=0)in vec3 p;uniform mat4 VP,M;void main(){gl_Position=VP*M*vec4(p,1);}`, DF = `#version 300 es
+precision mediump float;void main(){}`;
+
+  class Scene {
+    constructor(cv, o = {}) {
+      this.cv = cv; this.o = o; const gl = this.gl = cv.getContext('webgl2', { antialias: true, alpha: false, powerPreference: 'low-power' }); if (!gl) throw Error('нет WebGL2');
+      const pr = (v, f) => { const p = gl.createProgram(); for (const [t, s] of [[gl.VERTEX_SHADER, v], [gl.FRAGMENT_SHADER, f]]) { const x = gl.createShader(t); gl.shaderSource(x, s); gl.compileShader(x); if (!gl.getShaderParameter(x, gl.COMPILE_STATUS) && !gl.isContextLost()) throw Error(gl.getShaderInfoLog(x)); gl.attachShader(p, x); } gl.linkProgram(p); if (!gl.getProgramParameter(p, gl.LINK_STATUS) && !gl.isContextLost()) throw Error(gl.getProgramInfoLog(p)); const u = {}; for (let i = 0; i < gl.getProgramParameter(p, gl.ACTIVE_UNIFORMS); i++) { const n = gl.getActiveUniform(p, i).name; u[n] = gl.getUniformLocation(p, n); } return { p, u }; };
+      this.A = pr(VS, FS); this.Z = pr(DV, DF); const q = this.q = o.map || (innerWidth < 900 ? 1024 : 2048);
+      const tx = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, tx); gl.texStorage2D(gl.TEXTURE_2D, 1, gl.DEPTH_COMPONENT24, q, q); for (const [k, v] of [[gl.TEXTURE_MIN_FILTER, gl.LINEAR], [gl.TEXTURE_MAG_FILTER, gl.LINEAR], [gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE], [gl.TEXTURE_COMPARE_MODE, gl.COMPARE_REF_TO_TEXTURE], [gl.TEXTURE_COMPARE_FUNC, gl.LEQUAL]]) gl.texParameteri(gl.TEXTURE_2D, k, v);
+      const fb = this.fb = gl.createFramebuffer(); gl.bindFramebuffer(gl.FRAMEBUFFER, fb); gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.DEPTH_ATTACHMENT, gl.TEXTURE_2D, tx, 0); gl.drawBuffers([gl.NONE]); gl.readBuffer(gl.NONE); gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+      gl.enable(gl.DEPTH_TEST); this.dead = false; LIVE.add(this); cv.addEventListener('webglcontextlost', e => { e.preventDefault(); this.dead = true; o.lost?.(); });
+    }
+    /* Вершины: место, нормаль, направление, развёртка, цвет. Всего 14 чисел */
+    mesh(v, ix, dyn) { const gl = this.gl, m = { vao: gl.createVertexArray(), b: gl.createBuffer(), e: gl.createBuffer(), n: ix.length }; gl.bindVertexArray(m.vao); gl.bindBuffer(gl.ARRAY_BUFFER, m.b); gl.bufferData(gl.ARRAY_BUFFER, v, dyn ? gl.DYNAMIC_DRAW : gl.STATIC_DRAW); [[3, 0], [3, 12], [3, 24], [2, 36], [3, 44]].forEach(([k, o], i) => { gl.enableVertexAttribArray(i); gl.vertexAttribPointer(i, k, gl.FLOAT, false, 56, o); }); gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, m.e); gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, ix, gl.STATIC_DRAW); gl.bindVertexArray(null); return m; }
+    put(m, v) { const gl = this.gl; gl.bindBuffer(gl.ARRAY_BUFFER, m.b); gl.bufferSubData(gl.ARRAY_BUFFER, 0, v); }
+    size() { const r = this.cv.getBoundingClientRect(), d = Math.min(devicePixelRatio || 1, innerWidth < 900 ? 1.75 : 2); this.w = r.width; this.h = r.height; if (r.width) { this.cv.width = r.width * d; this.cv.height = r.height * d; } return r.width > 0; }
+    draw(L, V) {
+      const { gl, A, Z, q } = this; if (this.dead || !this.w) return; const sun = norm(V.sun), LP = mul(ortho(V.ls, .1, V.ls * 6), look([V.at[0] + sun[0] * V.ls * 3, V.at[1] + sun[1] * V.ls * 3, V.at[2] + sun[2] * V.ls * 3], V.at, V.lup || [0, 1, 0]));
+      gl.bindFramebuffer(gl.FRAMEBUFFER, this.fb); gl.viewport(0, 0, q, q); gl.clear(gl.DEPTH_BUFFER_BIT); gl.useProgram(Z.p); gl.uniformMatrix4fv(Z.u.VP, false, LP); gl.enable(gl.POLYGON_OFFSET_FILL); gl.polygonOffset(1.5, 3);
+      for (const x of L) if (!x.flat && !x.fat) { gl.uniformMatrix4fv(Z.u.M, false, x.M); gl.bindVertexArray(x.m.vao); gl.drawElements(gl.TRIANGLES, x.n ?? x.m.n, gl.UNSIGNED_INT, 0); } gl.disable(gl.POLYGON_OFFSET_FILL);
+      gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.viewport(0, 0, this.cv.width, this.cv.height); const B = V.bg, C0 = B.map(x => x ** (1 / 2.2)); gl.clearColor(...C0, 1); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT); gl.useProgram(A.p);
+      const u = A.u; this.VP = mul(V.P, V.V); gl.uniformMatrix4fv(u.VP, false, this.VP); gl.uniformMatrix4fv(u.LP, false, LP); gl.uniform3fv(u.eye, V.eye); gl.uniform3fv(u.sun, sun); gl.uniform3fv(u.bg, B); gl.uniform2fv(u.fog, V.fog || [90, 99]); gl.uniform2f(u.res, this.cv.width, this.cv.height); gl.uniform1f(u.fadeB, V.fade || .0001); gl.uniform1f(u.dark, V.dark ? 1 : 0); gl.uniform1f(u.texel, (V.soft || .035) / V.ls); gl.uniform1i(u.sh, 0);
+      const one = (x, re) => { gl.uniform2f(u.mir, re ? 1 : 0, x.re || 0); gl.uniformMatrix4fv(u.M, false, x.M); gl.uniform3fv(u.iS, x.iS || [1, 1, 1]); gl.uniform1f(u.fat, x.fat || 0); gl.uniform1f(u.fz, x.fz || 0); gl.uniform1f(u.ply, x.ply ?? 1); gl.uniform1f(u.gls, x.gls || 0); gl.uniform4fv(u.bs, x.bs || (x.k === 2 || x.k === 1) && V.bs || [0, 0, 0, 0]); gl.uniform1i(u.kind, x.k); gl.uniform3fv(u.col, x.c); gl.uniform2fv(u.off, x.off || [0, 0]); gl.bindVertexArray(x.m.vao); gl.drawElements(gl.TRIANGLES, x.n ?? x.m.n, gl.UNSIGNED_INT, 0); };
+      /* Сначала то, что отражается, потом глянец поверх, потом всё остальное */
+      if (V.mir) { for (const x of L) if (x.re != null) one(x, true); gl.enable(gl.BLEND); gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA); for (const x of L) if (x.gls) one(x); gl.disable(gl.BLEND); }
+      for (const x of L) if (!V.mir || !x.gls) one(x); gl.bindVertexArray(null);
+    }
+    /* Точка сцены на экране: x, y и расстояние */
+    spot(p) { const m = this.VP; if (!m) return [-99, -99, 0]; const w = m[3] * p[0] + m[7] * p[1] + m[11] * p[2] + m[15]; return [(m[0] * p[0] + m[4] * p[1] + m[8] * p[2] + m[12]) / w * .5 * this.w + this.w / 2, this.h / 2 - (m[1] * p[0] + m[5] * p[1] + m[9] * p[2] + m[13]) / w * .5 * this.h, w]; }
+    end() { LIVE.delete(this); if (!this.dead) { this.dead = true; this.gl.getExtension('WEBGL_lose_context')?.loseContext(); } }
+  }
+
+  /* Трубка вдоль линии. Рамка переносится параллельно, поэтому пряжа не перекручивается */
+  const tubeIx = (n, m) => { const a = new Uint32Array((n - 1) * m * 6); let k = 0; for (let i = 0; i < n - 1; i++) for (let j = 0; j < m; j++) { const p = i * (m + 1) + j, q = p + m + 1; a[k++] = p; a[k++] = p + 1; a[k++] = q; a[k++] = p + 1; a[k++] = q + 1; a[k++] = q; } return a; };
+  const tube = (X, n, R, m, col, out) => {
+    out ||= new Float32Array(n * (m + 1) * 14); let nx = 0, ny = 0, nz = 0, len = 0, k = 0;
+    for (let i = 0; i < n; i++) {
+      const a = Math.max(0, i - 1) * 3, b = Math.min(n - 1, i + 1) * 3, c = i * 3; let tx = X[b] - X[a], ty = X[b + 1] - X[a + 1], tz = X[b + 2] - X[a + 2]; const l = Math.hypot(tx, ty, tz) || 1; tx /= l; ty /= l; tz /= l;
+      if (!i) { if (Math.abs(ty) < .9) { nx = -tz; nz = tx; ny = 0; } else { nx = 0; ny = tz; nz = -ty; } } else len += Math.hypot(X[c] - X[c - 3], X[c + 1] - X[c - 2], X[c + 2] - X[c - 1]);
+      const d = nx * tx + ny * ty + nz * tz; nx -= d * tx; ny -= d * ty; nz -= d * tz; const nl = Math.hypot(nx, ny, nz) || 1; nx /= nl; ny /= nl; nz /= nl; const bx = ty * nz - tz * ny, by = tz * nx - tx * nz, bz = tx * ny - ty * nx, r = typeof R === 'number' ? R : R(i / (n - 1)), C = col ? col(i / (n - 1), i) : [1, 1, 1];
+      for (let j = 0; j <= m; j++) { const q = j / m * Math.PI * 2, cs = Math.cos(q), sn = Math.sin(q), x = nx * cs + bx * sn, y = ny * cs + by * sn, z = nz * cs + bz * sn; out[k++] = X[c] + x * r; out[k++] = X[c + 1] + y * r; out[k++] = X[c + 2] + z * r; out[k++] = x; out[k++] = y; out[k++] = z; out[k++] = tx; out[k++] = ty; out[k++] = tz; out[k++] = len / r; out[k++] = q; out[k++] = C[0]; out[k++] = C[1]; out[k++] = C[2]; }
+    } return out;
+  };
+  /* Тело вращения: шар, площадка */
+  const lathe = (pr, m = 40) => { const v = [], ix = []; pr.forEach(([r, y, nr, ny]) => { for (let j = 0; j <= m; j++) { const a = j / m * Math.PI * 2, c = Math.cos(a), s = Math.sin(a); v.push(r * c, y, r * s, nr * c, ny, nr * s, -s, 0, c, a, y, 1, 1, 1); } }); for (let i = 0; i < pr.length - 1; i++) for (let j = 0; j < m; j++) { const p = i * (m + 1) + j, q = p + m + 1; ix.push(p, q, p + 1, p + 1, q, q + 1); } return [new Float32Array(v), new Uint32Array(ix)]; };
+  const ball = (k = 26) => lathe(Array.from({ length: k + 1 }, (_, i) => { const a = i / k * Math.PI; return [Math.sin(a), Math.cos(a), Math.sin(a), Math.cos(a)]; }), 36);
+  const pad = () => { const P = [[0, 1, 0, 1], [.95, 1, 0, 1]]; for (let i = 0; i <= 8; i++) { const a = i / 8 * Math.PI / 2; P.push([.95 + .05 * Math.sin(a), 1 - .9 * (1 - Math.cos(a)), Math.sin(a), Math.cos(a)]); } P.push([1, -.6, 1, 0]); return lathe(P, 96); };
+  const ring = (R, r, m = 120, k = 14) => lathe(Array.from({ length: k + 1 }, (_, i) => { const a = i / k * Math.PI * 2; return [R + Math.cos(a) * r, Math.sin(a) * r, Math.cos(a), Math.sin(a)]; }), m);
+  const grid = (w, d, s) => { const v = [], ix = []; for (let i = 0; i <= d; i++) for (let j = 0; j <= w; j++) v.push((j - w / 2) * s, 0, (i - d / 2) * s, 0, 1, 0, 1, 0, 0, 0, 0, 1, 1, 1); for (let i = 0; i < d; i++) for (let j = 0; j < w; j++) { const p = i * (w + 1) + j, q = p + w + 1; ix.push(p, q, p + 1, p + 1, q, q + 1); } return [new Float32Array(v), new Uint32Array(ix)]; };
+  /* Моток: пучки по семь витков, потом рука меняет направление. Так мотают руками */
+  const skein = (turns = 63, per = 44, seed = 1, bt = 7, lay = 0) => { const n = turns * per, X = new Float32Array(n * 3), rnd = i => { const s = Math.sin((i + seed) * 91.7) * 43758.5453; return s - Math.floor(s); }, dir = b => norm([rnd(b * 3) - .5, rnd(b * 3 + 1) - .5, rnd(b * 3 + 2) - .5]); for (let i = 0; i < n; i++) { const T = i / per, b = Math.floor(T / bt), f = (T % bt) / bt, e = Math.max(0, (f - .84) / .16), k = e * e * (3 - 2 * e), A = dir(b), B = dir(b + 1), s = dot(A, B) < 0 ? -1 : 1, z = norm([0, 1, 2].map(j => A[j] * (1 - k) + B[j] * s * k)), x = norm(crs(Math.abs(z[1]) < .9 ? [0, 1, 0] : [1, 0, 0], z)), y = crs(z, x), h = (f * bt / (bt - .6) - .5) * .62 * (1 - k), q = T * Math.PI * 2, r = Math.sqrt(1 - h * h) * (lay ? 1 - lay * (turns / bt - 1 - b - k) : 1 + .035 * (b % 3)); for (let j = 0; j < 3; j++) X[i * 3 + j] = (x[j] * Math.cos(q) + y[j] * Math.sin(q)) * r + z[j] * h; } return [X, n]; };
+  /* Шёлк: нить ложится широкими лентами, виток к витку. Где легла следующая лента, прежняя уходит под неё */
+  const silk = (bands = 9, bt = 26, per = 72, seed = 4, wd = .62, lay = .05) => { const N0 = bands * bt * per, X = new Float32Array(N0 * 3), g = Math.PI * (3 - Math.sqrt(5)), dir = b => { const i = (b * 5 + seed) % bands, y = 1 - (i + .5) / bands, r = Math.sqrt(1 - y * y), a = i * g + seed; return [r * Math.cos(a), y, r * Math.sin(a)]; }, Z = Array.from({ length: bands }, (_, b) => dir(b)); for (let i = 0; i < N0; i++) { const T = i / per, b = Math.floor(T / bt), f = (T % bt) / bt, end = b === bands - 1, e = end ? 0 : Math.max(0, (f - .93) / .07), k = e * e * (3 - 2 * e), A = dir(b), B = dir(b + 1), s = dot(A, B) < 0 ? -1 : 1, z = norm([0, 1, 2].map(j => A[j] * (1 - k) + B[j] * s * k)), x = norm(crs(Math.abs(z[1]) < .9 ? [0, 1, 0] : [1, 0, 0], z)), y = crs(z, x), h = Math.sin((f / (end ? 1 : .93) - .5) * 2 * wd * (1 - k)), q = T * Math.PI * 2, r = Math.sqrt(Math.max(0, 1 - h * h)), p = [0, 1, 2].map(j => (x[j] * Math.cos(q) + y[j] * Math.sin(q)) * r + z[j] * h); let c = 0; for (let m = b + 1; m < bands; m++) { const u = Math.max(0, Math.min(1, (Math.abs(dot(p, Z[m])) - Math.sin(wd) - .01) / .13)); c += 1 - u * u * (3 - 2 * u); } if (b < bands - 1 && e) c = Math.max(c, k) + 6 * e * (1 - e); c = Math.min(c, 3); const R = 1 - lay * c; for (let j = 0; j < 3; j++) X[i * 3 + j] = p[j] * R; } return [X, N0]; };
+  let ok = null;
+  return { Scene, lin, norm, mul, persp, look, rot, at3, crs, sub, tube, tubeIx, ball, pad, ring, grid, skein, silk, get ok() { if (ok === null) { try { const c = document.createElement('canvas').getContext('webgl2'); ok = !!c; c?.getExtension('WEBGL_lose_context')?.loseContext(); } catch (e) { ok = false; } } return ok; }, set ok(v) { ok = v; }, clear() { [...LIVE].forEach(s => { if (!s.cv.isConnected) s.end(); }); } };
+})();
+
+/* ---------- Рисунок дня и темы из настоящей нити. Можно наклонить рукой, а по касанию перемотать ---------- */
+class Yarn {
+  constructor(cv, o) {
+    this.cv = cv; this.o = o; this.t = o.t ?? 0; this.rx = this.ry = this.tx = this.ty = 0; const n = this.n = 560, S = this.S = new G3.Scene(cv, { map: 1024, lost: () => o.lost?.() }); this.X = new Float32Array(n * 3); const [K] = G3.skein(14, n / 14, 5); this.K = K; const L = o.shape.length, P = Array.from({ length: n }, (_, i) => { const u = i / (n - 1) * (L - 1), a = Math.min(L - 2, Math.floor(u)), f = u - a; return [o.shape[a][0] + (o.shape[a + 1][0] - o.shape[a][0]) * f, o.shape[a][1] + (o.shape[a + 1][1] - o.shape[a][1]) * f]; });
+    /* Где нить пересекает себя, верхний виток ложится на нижний */
+    const r = this.r = .05, z = new Float32Array(n); for (let i = 0; i < n; i++) for (let j = 0; j < i - 14; j++) if (Math.hypot(P[i][0] - P[j][0], P[i][1] - P[j][1]) < 200 * r * .62) z[i] = Math.max(z[i], z[j] + r * 1.9); for (let q = 0; q < 26; q++) for (let i = 1; i < n - 1; i++) z[i] = Math.max(z[i] * .985, (z[i - 1] + z[i + 1]) / 2); this.L = P.map((p, i) => [p[0], p[1], r + Math.min(z[i], r * 5)]);
+    this.out = new Float32Array(n * 11 * 14); this.m = S.mesh(this.out, G3.tubeIx(n, 10), true); const g0 = new Float32Array([[-9, -9], [9, -9], [-9, 9], [9, 9]].flatMap(([x, y]) => [x, y, 0, 0, 0, 1, 1, 0, 0, 0, 0, 1, 1, 1])); this.g = S.mesh(g0, new Uint32Array([0, 1, 2, 1, 3, 2])); this.ca = G3.lin(o.col[0]); this.cb = G3.lin(o.col[1]); this.bg = G3.lin(o.bg);
+    const size = () => { if (S.size()) { this.shape(); this.draw(); } }; this.ro = new ResizeObserver(size); this.ro.observe(cv); size();
+    const mv = e => { const b = cv.getBoundingClientRect(); this.tx = ((e.clientX - b.left) / b.width - .5) * 1.1; this.ty = ((e.clientY - b.top) / b.height - .5) * -.8; this.sway(); }; cv.addEventListener('pointermove', mv); ['pointerleave', 'pointercancel'].forEach(k => cv.addEventListener(k, () => { this.tx = this.ty = 0; this.sway(); }));
+  }
+  shape() { const { n, X, K, L, t } = this, hw = this.S.w / this.S.h * 1.16; for (let i = 0; i < n; i++) { const u = i / (n - 1), p = L[i], k0 = Math.max(0, Math.min(1, t * 1.55 - (1 - u) * .55)), k = k0 * k0 * (3 - 2 * k0), c = i * 3; let x = (p[0] - 100) / 100; if (p[0] < 3 && u < .1) x -= (3 - p[0]) / 3 * (hw - 1); if (p[0] > 197 && u > .9) x += (p[0] - 197) / 3 * (hw - 1); const y = (100 - p[1]) / 100, lift = Math.sin(k * Math.PI) * .22; X[c] = K[c] * .66 * (1 - k) + x * k; X[c + 1] = K[c + 1] * .66 * (1 - k) + y * k; X[c + 2] = (K[c + 2] * .66 + .74) * (1 - k) + p[2] * k + lift; } const a = this.ca, b = this.cb; G3.tube(X, n, this.r, 10, u => [a[0] + (b[0] - a[0]) * u, a[1] + (b[1] - a[1]) * u, a[2] + (b[2] - a[2]) * u], this.out); this.S.put(this.m, this.out); }
+  draw() { const S = this.S; if (!S.w || S.dead) return; const d = 4.35, e = [Math.sin(this.rx) * d, Math.sin(this.ry) * d, Math.cos(this.rx) * Math.cos(this.ry) * d], I = G3.at3([0, 0, 0]), W1 = [1, 1, 1], y = { m: this.m, M: I, k: 0, ply: .4, c: W1 }; S.draw([{ m: this.g, M: I, k: 4, c: this.bg, flat: 1 }, y], { P: G3.persp(.52, S.w / S.h, .5, 20), V: G3.look(e, [0, 0, 0]), eye: e, sun: [-.42, .62, .8], at: [0, 0, 0], ls: Math.max(1.5, S.w / S.h * 1.25), soft: .09, bg: this.bg, dark: S2dark(), fade: .0001 }); }
+  sway() { if (calm || this.sw) return; const f = () => { this.rx += (this.tx - this.rx) * .1; this.ry += (this.ty - this.ry) * .1; this.draw(); this.sw = this.cv.isConnected && Math.abs(this.tx - this.rx) + Math.abs(this.ty - this.ry) > .002 ? requestAnimationFrame(f) : 0; }; this.sw = requestAnimationFrame(f); }
+  to(target, ms = 1700, cb) { cancelAnimationFrame(this.raf); const fin = () => { this.t = target; this.shape(); this.draw(); cb?.(); }; if (calm || document.hidden) return fin(); const from = this.t, t0 = performance.now(), f = now => { const k = Math.min(1, Math.max(0, (now - t0) / ms)); if (!this.cv.isConnected) return; this.t = from + (target - from) * (k * k * (3 - 2 * k)); this.shape(); this.draw(); if (k < 1) this.raf = requestAnimationFrame(f); else cb?.(); }; this.raf = requestAnimationFrame(f); clearTimeout(this.fb); this.fb = setTimeout(() => { if (this.t !== target && this.cv.isConnected && document.hidden) fin(); }, ms + 500); }
+}
+const S2dark = () => root.classList.contains('dk');
+/* Объёмная нить, а если не вышло, плоская */
+const threadOn = (cv, o) => { if (G3.ok) { try { return new Yarn(cv, o); } catch (e) { console.warn(e); G3.ok = false; const c = cv.cloneNode(); cv.replaceWith(c); cv = c; } } return new Thread(cv, o); };
