@@ -118,13 +118,17 @@ const trying = () => { const L = Object.entries(S.cs || {}).map(([k, B]) => { co
 
 /* ---------- Зачем этот день: пройти или перепрыгнуть ---------- */
 const NEEDS = { safety: ['злость', 'детство', 'тень'], request: ['сценарий', 'деньги'], childhood: ['голоса', 'сценарий', 'раны'], voices: ['драйверы', 'мысли'], scenario: ['драйверы', 'раны'], drivers: ['деньги', 'границы'], wounds: ['любовь', 'мысли'], thoughts: ['злость', 'разговор'], anger: ['границы', 'переписать'], rewrite: ['тень', 'любовь'], shadow: ['границы', 'деньги'], borders: ['любовь', 'деньги'], love: ['разговор'], talk: ['деньги', 'будущее'], money: ['будущее'], future: ['дальше'] };
-CH.forEach((c, i) => { SEE['sk-' + c.id] = [{ q: `Пройди этот день или перепрыгни`, p: ['Пройти', 'Перепрыгнуть'],
+CH.forEach((c, i) => { SEE['sk-' + c.id] = [{ q: `Куда это ведёт дальше`, p: ['Пройти', 'Перепрыгнуть'], c: 'gh',
   draw(d, s) {
-    const { w, h } = d, k = s.pk[1], N = NEEDS[c.id] || [], y = h * .55, a = w * .2, X = N.map((_, j) => N.length < 2 ? w * .74 : mixn(w * .5, w * .9, j / (N.length - 1))), run = part(s.k, .1, 2.2), end = mixn(a, w + 20, run), sd = i * 1.7;
-    const f = x => { if (x < a) return y + sin(x * .05 + sd) * 4; const u = (x - a) / (w - a), t = k * soft(u * 2.2); return y + sin(x * .05 + sd) * 4 * (1 - t) + t * h * (.05 + .2 * u) * sin(x * .11 + sd) * (1 + .4 * sin(x * .047 + sd)); };
-    if (k > .02) d.L(Array.from({ length: 41 }, (_, j) => { const u = j / 40; return [mixn(a - w * .13, a + w * .13, u), y - 14 - sin(u * Math.PI) * h * .3]; }), 'hot', 4, k, [4, 10]);
-    const P = []; for (let x = 6; x <= Math.min(end, w - 6); x += 3) P.push([x, f(x)]); d.L(Array.from({ length: Math.floor((w - 12) / 6) }, (_, j) => [6 + j * 6, f(6 + j * 6)]), 'line', 4); d.L(P, k > .5 ? 'hot' : 'good', 7);
-    d.D(a, y, 21, k > .5 ? 'line' : 'good'); d.T('день ' + dayOf(c.id), a, y + h * .17, { b: 1 }); N.forEach((t, j) => { const on = end > X[j]; d.D(X[j], f(X[j]), 12, !on ? 'line' : k > .5 ? 'hot' : 'good'); d.T(t, X[j], j % 2 ? h * .13 : h * .92, { b: on, c: on ? 'ink' : 'soft', mw: w * .3 }); }); const e = P[P.length - 1]; if (e && end < w) d.me(e[0], e[1] - 2, 'ink', 11);
+    /* Обе дороги видны сразу: верхняя держит, нижняя короче и вся в узлах */
+    const { w, h } = d, N = NEEDS[c.id] || [], a = w * .1, y0 = h * .52, sd = i * 1.7, X = N.map((_, j) => N.length < 2 ? w * .7 : mixn(w * .42, w * .86, j / (N.length - 1))), run = part(s.k, .1, 2.4);
+    const U = [y0 - h * .22, y0 + h * .22], f = [x => mixn(y0, U[0], soft((x - a) / (w * .24))) + sin(x * .02 + sd) * 3, x => { const u = clip((x - a) / (w - a)), t = soft((u - .2) * 4); return mixn(y0, U[1], soft((x - a) / (w * .24))) - sin(clip((x - a) / (w * .3)) * Math.PI) * h * .16 + t * h * .055 * sin(x * .13 + sd) * (1 + .4 * sin(x * .047)); }];
+    d.L([[0, y0], [a, y0]], 'ink', 6);
+    [0, 1].forEach(q => { const al = s.pk[q], c1 = q ? 'hot' : 'good', P = Array.from({ length: Math.floor((w - a) / 3) + 1 }, (_, j) => [a + j * 3, f[q](a + j * 3)]), jump = q ? Math.floor(w * .3 / 3) : 0;
+      d.L(P.slice(jump), c1, 2.4, .16 + .2 * (1 - al)); if (jump) d.L(P.slice(0, jump + 1), c1, 2.6, .2 + al * .6, [3, 9]); const end = Math.round(run * (P.length - 1)), T = P.slice(jump, Math.max(jump, end)); if (T.length > 1) d.L(T, c1, 7, al);
+      N.forEach((t, j) => { const on = P[Math.max(0, end)][0] > X[j] ? al : 0; d.D(X[j], f[q](X[j]), 6 + 6 * on, on > .4 ? c1 : 'line', .5 + on * .5); d.T(t, X[j], f[q](X[j]) + (q ? 1 : -1) * (h * .055 + 18), { b: al > .5, c: al > .5 ? c1 : 'soft', al: .3 + al * .7, mw: w * .26 }); });
+      if (al > .5) { const e = P[Math.max(0, end)]; d.per(clip(e[0], 14, w - 14), e[1] - 4, h * .17, 'ink', 1); } });
+    d.D(a, y0, 13, 'ink'); d.T('день ' + dayOf(c.id), a, y0 + 34, { b: 1 });
   }, say: [c.why, c.skip] }]; });
 
 /* ---------- Весь порядок сразу: вынь один день и смотри, что поедет ---------- */

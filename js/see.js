@@ -15,7 +15,7 @@ const see = (id, j) => {
   const F = SEE[id]?.[j]; if (!F) return ''; if (F.w) return w(F.w, '');
   const say = typeof F.say === 'function' ? F.say({ v: F.v ?? 0, p: 0, n: 0, on: (F.tg || []).map(() => 0), d: {} }) : F.say[0];
   return `<figure class="sf" data-w="see" data-a="${id}:${j}"><p class="sq">${F.q}</p><i class="hn${S.sn?.[id + ':' + j] ? ' all' : ''}" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="${HANDS[F.r || F.xy || F.p ? 'm' : 't']}"/><path class="ck" d="M5 12.5l4.6 4.6L19 7.5"/></svg></i><canvas${F.h ? ` style="--k:${F.h}"` : ''} role="img" aria-label="${plain(g(F.q + '. ' + say)).replace(/"/g, '&quot;')}"></canvas>
-<div class="su">${F.p ? `<div class="chips" role="group" aria-label="Варианты">${F.p.map((t, i) => `<button type="button" class="chip" data-p="${i}" aria-pressed="${!i}">${t}</button>`).join('')}</div>` : ''}${F.tg ? `<div class="chips" role="group" aria-label="Включить и выключить">${F.tg.map((t, i) => `<button type="button" class="chip" data-tg="${i}" aria-pressed="false">${t}</button>`).join('')}</div>` : ''}${F.b ? `<div class="chips">${F.b.map((t, i) => `<button type="button" class="chip bb" data-b="${i}">${t}</button>`).join('')}</div>` : ''}${F.r ? `<label class="sr2"><span>${F.r[0]}</span><input type="range" min="0" max="100" value="${(F.v ?? 0) * 100}" aria-label="${F.r[0]}, ${F.r[1]}"><span>${F.r[1]}</span></label>` : ''}</div>
+<div class="su">${F.p ? fan(F.p, 'p', { rl: RAIL.has(id + ':' + j), c: F.c || FEND[id + ':' + j] }) : ''}${F.tg ? hooks(F.tg) : ''}${F.b ? F.b.length > 1 && F.b[1] !== 'Сначала' ? fan(F.b, 'b', { c: F.p ? '' : FEND[id + ':' + j] }) : `<div class="pls">${F.b.map((t, i) => i ? `<button type="button" class="lnk" data-b="${i}">${t}</button>` : pull1(t)).join('')}</div>` : ''}${F.r ? `<label class="sr2"><span>${F.r[0]}</span><input type="range" min="0" max="100" value="${(F.v ?? 0) * 100}" aria-label="${F.r[0]}, ${F.r[1]}"><span>${F.r[1]}</span></label>` : ''}</div>
 <figcaption aria-live="polite">${say}</figcaption></figure>`;
 };
 
@@ -97,7 +97,7 @@ const picture = (el, F) => {
   el.addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; const D = b.dataset; el.classList.add('used'); if (D.p || D.tg || D.b) saw(D.p ? 'p' + D.p : D.tg ? 't' + D.tg : one ? 'b' + Math.min(F.max, s.n + 1) : 'b' + D.b);
     if (D.p) { s.p = +D.p; s.k = 0; $$('[data-p]', el).forEach(x => x.setAttribute('aria-pressed', x === b)); F.act?.(s, 'p', s.p); }
     if (D.tg) { const i = +D.tg; s.on[i] = +!s.on[i]; s.hit = i; s.k = 0; b.setAttribute('aria-pressed', !!s.on[i]); F.act?.(s, 'tg', i); }
-    if (D.b) { const i = +D.b; s.hit = i; s.k = 0; if (F.act) F.act(s, 'b', i); else s.n = F.max && s.n >= F.max ? 0 : s.n + 1; if (F.max && F.b.length === 1) b.textContent = g(s.n >= F.max ? 'Ещё раз сначала' : F.b[0]); }
+    if (D.b) { const i = +D.b; s.hit = i; s.k = 0; if (F.act) F.act(s, 'b', i); else s.n = F.max && s.n >= F.max ? 0 : s.n + 1; if (F.max && F.b.length === 1) ($('span', b) || b).textContent = g(s.n >= F.max ? 'Ещё раз сначала' : F.b[0]); }
     if (rg) rg.value = s.v * 100; say(); run(); });
   ['pointerdown', 'pointerup', 'pointercancel', 'blur'].forEach((k, i) => rg?.addEventListener(k, () => { s.drag = !i; }));
   rg?.addEventListener('input', () => { el.classList.add('used'); s.v = rg.value / 100; saw(third()); say(); run(); });
@@ -108,7 +108,7 @@ const picture = (el, F) => {
   else if (F.b && $('[data-b]', el)) { cv.style.cursor = 'pointer'; cv.addEventListener('click', () => $('[data-b]', el)?.click()); }
   else if (F.tg && $('[data-tg]', el)) { cv.style.cursor = 'pointer'; /* Нажала на слово в картинке, сработала его кнопка. Мимо слова: следующая по очереди. Все сразу никогда */
     cv.addEventListener('click', e => { const q = cv.getBoundingClientRect(), x = e.clientX - q.left, y = e.clientY - q.top, hit = lab.filter(l => x > l[1] - 14 && x < l[2] + 14 && Math.abs(y - l[3]) < l[4] + 10).sort((a, b) => Math.abs(y - a[3]) - Math.abs(y - b[3])).map(l => F.tg.findIndex(t => plain(g(t)).toLowerCase().slice(0, 5) === l[0].toLowerCase().slice(0, 5))).find(i => i >= 0), n = s.on.indexOf(0), i = hit ?? (n >= 0 ? n : Math.max(0, s.hit)); $(`[data-tg="${i}"]`, el)?.click(); }); }
-  was = null; read(); say();
+  was = null; read(); say(); ctls(el);
   new ResizeObserver(() => { size(); read(); if (calm) settle(); paint(); }).observe(cv);
   const io = new IntersectionObserver(E => { vis = E.some(x => x.isIntersecting); if (vis && !el.seen) { el.seen = 1; if (!calm) s.k = 0; } if (!el.isConnected) return io.disconnect(); run(); }); io.observe(cv);
   document.fonts?.ready.then(() => paint()); el.see = { s, F, step, settle, paint, slide, say, run };

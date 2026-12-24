@@ -19,7 +19,7 @@ W.life = (el, a) => {
   const show = (x, foc) => {
     cur = x; $$('.lfb', box).forEach(b => { const on = x && b.dataset.k === `${x.t}:${x.i}`; b.setAttribute('aria-expanded', !!on); b.classList.toggle('on', !!on); }); if (!x) return place();
     const L = get(), nx = L[(L.indexOf(x) + 1) % L.length], P1 = ideaOf(x.p).p.h.replace(/[.?!]$/, ''), C1 = x.cs && caseOf(x.cs);
-    pan.innerHTML = g(`<p class="lfa">${AREA[x.a]}${all ? ` · ${TOPIC[x.t].s}` : ''}</p><h3 tabindex="-1">${x.n}</h3>${moments(x.f)}<p class="lfw">Выбери любой ответ, даже плохой. Дальше откроется, что под ним.</p><div class="lfy"><h4>Почему так</h4><p>${x.y}</p>${w('doll', `${x.t}:${x.i}`)}</div>${nx && nx !== x ? `<button type="button" class="lfn" data-nx="${nx.t}:${nx.i}"><small>Следующая</small><b>${nx.n}</b></button>` : ''}`);
+    pan.innerHTML = g(`<p class="lfa">${AREA[x.a]}${all ? ` · ${TOPIC[x.t].s}` : ''}</p><h3 tabindex="-1">${x.n}</h3>${moments(x.f)}<p class="lfw">Выбери любую дорогу, даже плохую. Дальше откроется, что под ней.</p><div class="lfy"><h4>Почему так</h4><p>${x.y}</p>${w('doll', `${x.t}:${x.i}`)}</div>${nx && nx !== x ? `<button type="button" class="lfn" data-nx="${nx.t}:${nx.i}"><small>Следующая</small><b>${nx.n}</b></button>` : ''}`);
     place(); $$('.mo', pan).forEach(m => W.mo(m)); W.doll($('[data-w=doll]', pan), `${x.t}:${x.i}`); if (foc) { const b = btn(x); $('h3', pan).focus({ preventScroll: true }); const y = (wide() ? el.querySelector('.lf') : b || pan).getBoundingClientRect().top; if (y < 70 || y > innerHeight * .6) scrollTo({ top: scrollY + y - 130, behavior: calm ? 'auto' : 'smooth' }); }
   };
   const list = pick => {

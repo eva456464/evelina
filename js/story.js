@@ -129,7 +129,7 @@ const theStory = () => S.story === 'own' ? OWN : STORY[S.story];
 const storyName = () => S.story === 'own' ? esc(val('own') || 'Своя ситуация') : theStory()?.n || '';
 const SAR = { pair: 'Мы вдвоём', fam: 'Дом и семья', work: 'Работа и деньги', ppl: 'Люди вокруг', self: 'Я сам[[а|]]' };
 const storyBtn = (k, n, to) => `<button type="button" data-story="${k}" ${to ? 'data-to="story"' : ''} aria-pressed="${S.story === k}">${n}</button>`;
-const storyPick = to => `<div class="sgs" role="group" aria-label="Ситуация">${Object.entries(SAR).map(([a, t]) => `<div><h4>${t}</h4><div class="sits">${Object.entries(STORY).filter(([, s]) => (s.a || 'self') === a).map(([k, s]) => storyBtn(k, s.n, to)).join('')}${a === 'self' ? storyBtn('own', 'Своя ситуация, своими словами', to) : ''}</div></div>`).join('')}</div>`;
+const storyPick = to => w('pick', to || '');
 
 /* Твоя ситуация внутри дня */
 const lensCard = id => { const st = theStory(), i = LK.indexOf(id), [n, q, ph] = LENS[id];
