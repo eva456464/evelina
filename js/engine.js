@@ -1,19 +1,3 @@
-/* ---------- Рельеф карты: белая бумага, холмы там, где сходится много дорог, и долина, по которой идёт жизнь ---------- */
-const wRelief = (cv, w, h, H, T, q) => {
-  const s = 5, n = Math.ceil(w / s) + 2, m = Math.ceil(h / s) + 2, Z = new Float32Array(n * m), V = new Float32Array(n * m), K = [0, 1, 2, 3].map(() => new Float32Array(n * m));
-  const each = (x, y, r, f) => { const a = Math.max(0, Math.floor((x - r) / s)), b = Math.min(n - 1, Math.ceil((x + r) / s)), c = Math.max(0, Math.floor((y - r) / s)), d = Math.min(m - 1, Math.ceil((y + r) / s)); for (let j = c; j <= d; j++) for (let i = a; i <= b; i++) f(j * n + i, (i * s - x) ** 2 + (j * s - y) ** 2); };
-  H.forEach(p => each(p.x, p.y, p.s * 3.2, (i, d) => { const e = p.a * Math.exp(-d / (2 * p.s * p.s)); Z[i] += e; K[3][i] += e; for (let c = 0; c < 3; c++) K[c][i] += e * p.c[c]; }));
-  T.forEach(p => each(p[0], p[1], 66, (i, d) => { V[i] = Math.max(V[i], Math.exp(-d / 760)); }));
-  for (let j = 0; j < m; j++) for (let i = 0; i < n; i++) { const k = j * n + i; Z[k] = Z[k] * (1 - V[k] * .5 + .07 * (sin(i * .21 + j * .13) + sin(i * .09 - j * .24 + 2))); }
-  const im = new ImageData(n, m), D = im.data, lx = -.5, ly = -.62, lz = .6, fl = lz;
-  for (let j = 0; j < m; j++) for (let i = 0; i < n; i++) { const k = j * n + i, gx = (Z[j * n + Math.min(n - 1, i + 1)] - Z[j * n + Math.max(0, i - 1)]) * 5.4, gy = (Z[Math.min(m - 1, j + 1) * n + i] - Z[Math.max(0, j - 1) * n + i]) * 5.4, L = Math.hypot(gx, gy, 1), sh = (-gx * lx - gy * ly + lz) / L - fl, a = clip(-sh * .2, 0, .15), t = clip(Z[k] * .045, 0, .08), e = K[3][k] || 1, A = a + t * (1 - a), o = k * 4; for (let c = 0; c < 3; c++) D[o + c] = A ? ([38, 58, 62][c] * a + K[c][k] / e * t * (1 - a)) / A : 0; D[o + 3] = A * 255; }
-  const sm = document.createElement('canvas'); sm.width = n; sm.height = m; sm.getContext('2d').putImageData(im, 0, 0);
-  cv.width = Math.round(w * q); cv.height = Math.round(h * q); const c = cv.getContext('2d'); c.imageSmoothingQuality = 'high'; c.drawImage(sm, 0, 0, n * s * q, m * s * q); c.scale(q, q); c.lineCap = 'round';
-  /* Горизонтали: каждая третья чуть темнее, как на настоящей карте */
-  for (let l = 0; l < 14; l++) { const z = .16 + l * .17; c.beginPath(); for (let j = 0; j < m - 1; j++) for (let i = 0; i < n - 1; i++) { const a = Z[j * n + i], b = Z[j * n + i + 1], d = Z[(j + 1) * n + i], e = Z[(j + 1) * n + i + 1], X = []; if ((a > z) !== (b > z)) X.push([i + (z - a) / (b - a), j]); if ((b > z) !== (e > z)) X.push([i + 1, j + (z - b) / (e - b)]); if ((d > z) !== (e > z)) X.push([i + (z - d) / (e - d), j + 1]); if ((a > z) !== (d > z)) X.push([i, j + (z - a) / (d - a)]); for (let t = 0; t + 1 < X.length; t += 2) { c.moveTo(X[t][0] * s, X[t][1] * s); c.lineTo(X[t + 1][0] * s, X[t + 1][1] * s); } } c.lineWidth = l % 3 ? .7 : 1; c.strokeStyle = `rgba(24,48,50,${l % 3 ? .13 : .24})`; c.stroke(); }
-  /* Края тают в бумагу */
-  c.globalCompositeOperation = 'destination-out'; const E = Math.min(60, w * .06); [[0, 0, E, 0, 0, 0, E, h], [w, 0, w - E, 0, w - E, 0, E, h], [0, 0, 0, E, 0, 0, w, E], [0, h, 0, h - E, 0, h - E, w, E]].forEach(([a, b, x, y, X, Y, W1, H1]) => { const G = c.createLinearGradient(a, b, x, y); G.addColorStop(0, '#000'); G.addColorStop(1, 'rgba(0,0,0,0)'); c.fillStyle = G; c.fillRect(X, Y, W1, H1); });
-};
 const wSee = p => { const [a, j] = p.split(':'), n = isNaN(j) ? j : +j; return SEE[a]?.[n] ? see(a, n) : ''; };
 /* Поиск по мыслям школ и по практикам: чтобы любое слово из заметок находило своё место */
 const wFind = q => { const S0 = q.toLowerCase().replace(/ё/g, 'е').split(/[^а-яa-z]+/).filter(x => x.length > 2).map(x => x.slice(0, Math.max(4, Math.min(7, x.length - 2)))); if (!S0.length) return []; const sc = (a, b) => { const f = x => plain(g(x)).toLowerCase().replace(/ё/g, 'е'), A = f(a), B = f(b); return S0.reduce((r, x) => r + (A.includes(x) ? 3 : 0) + (B.includes(x) ? 1 : 0), 0) / S0.length; };
