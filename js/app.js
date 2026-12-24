@@ -4,24 +4,25 @@ const ld = (a, b) => S.dark ? b : a, COL = n => [ld('#ffffff', '#07222a'), { 1: 
 let first = true, cur = '', toDay = false, goWeb = false, wantPart = '', wantBo = -1, goNet = false;
 
 function chrome() {
-  root.classList.toggle('easy', !!S.easy); { const d = nowDay(), b = $('#b-next'), st = daysN() > 0 || Object.keys(S.f).length > 0; b.innerHTML = !d ? 'Моя карта' : `<span class="wide2">${st ? 'Продолжить: ' : 'Начать: '}</span>день ${d.n}`; b.setAttribute('href', !d ? '#me' : d.ch ? '#' + d.ch.id : '#start'); b.setAttribute('aria-label', !d ? 'Моя карта' : `${st ? 'Продолжить' : 'Начать'}: день ${d.n}`); b.toggleAttribute('data-today', !!d && !d.ch); b.classList.toggle('here', !!d?.ch && cur === d.ch.id); $$('.tools a.wide').forEach(a => { const h = a.getAttribute('href').slice(1), on = h === cur || (h === 'topics' && cur.startsWith('t-')) || (h === 'cases' && cur.startsWith('c-')); on ? a.setAttribute('aria-current', 'page') : a.removeAttribute('aria-current'); }); }
-  drawer.innerHTML = `<div class="quick"><a href="#start">28 дней</a><a href="#topics">Темы</a><a href="#us">Она и он</a><a href="#now">Прямо сейчас</a><a href="#cases">Ситуации из жизни</a><a href="#lab">Практика в деле</a><a href="#me">Моя карта</a><a href="#map">Как всё связано</a><a href="#story">Одна ситуация целиком</a><a href="#words">Словарь</a><button type="button" data-set>Настройки</button><button type="button" data-help>Помощь, если плохо</button></div><div class="dts"><h2>Темы</h2><div>${TORD.map(k => `<a href="#t-${k}" ${cur === 't-' + k ? 'aria-current="page"' : ''}>${g(TOPIC[k].n)}</a>`).join('')}</div></div><div class="cols">${STAGES.map(s => `<div><h2>${s.name}</h2><ol>${CH.filter(c => c.st === s.n).map(c => `<li class="${S.done[c.id] ? 'on' : ''}" ${cur === c.id ? 'aria-current="page"' : ''}><a href="#${c.id}">${g(c.title)}</a> <small>день ${dayOf(c.id)}</small></li>`).join('')}</ol></div>`).join('')}</div>`;
-  $('#foot').innerHTML = `<div class="in tri"><div><h3>Распутать клубок</h3><p>Для самопознания. Не заменяет психотерапевта и врача. Если тебе опасно или хочется причинить себе вред, звони 112 или в экстренную службу своей страны.</p></div><div><h4>Идти</h4><a href="#start">28 дней на одной нити</a><br><a href="#topics">Темы</a><br><a href="#us">Она и он</a><br><a href="#now">Прямо сейчас</a><br><a href="#cases">Ситуации из жизни</a><br><a href="#lab">Практика в деле</a><br><a href="#story">Одна ситуация целиком</a><br><a href="#map">Как всё связано</a><br><a href="#me">Моя карта</a></div><div><h4>Проверить</h4><a href="#why">Почему такой порядок</a><br><a href="#honest">Что тут наука, а что образ</a><br><a href="#words">Словарь</a><br><button type="button" class="lnk" data-help>Помощь, если плохо</button><br><button type="button" class="lnk" data-set>Настройки</button></div></div>`;
+  root.classList.toggle('easy', !!S.easy); { const d = nowDay(), b = $('#b-next'), st = daysN() > 0 || Object.keys(S.f).length > 0; b.innerHTML = !d ? 'Моя карта' : `<span class="wide2">${st ? 'Продолжить: ' : 'Начать: '}</span>день ${d.n}`; b.setAttribute('href', !d ? '#me' : d.ch ? '#' + d.ch.id : '#start'); b.setAttribute('aria-label', !d ? 'Моя карта' : `${st ? 'Продолжить' : 'Начать'}: день ${d.n}`); b.toggleAttribute('data-today', !!d && !d.ch); b.classList.toggle('here', !!d?.ch && cur === d.ch.id); const at = wOf(cur), R = at && wReg(at); $('#strip').innerHTML = g(`<i aria-hidden="true"></i>${WR.map(r => `<button type="button" class="s${r[2]}${R === r ? ' on' : ''}" data-reg="${r[0]}" aria-expanded="false" aria-controls="drawer"><b>${r[5]}</b>${R === r ? `<small>${WM[at][0]}</small>` : ''}</button>`).join('')}`); }
+  drawer.innerHTML = `<div class="dmap"></div><div class="quick"><a href="#start">Карта</a><a href="#way">28 дней</a><a href="#topics">Темы</a><a href="#us">Она и он</a><a href="#now">Прямо сейчас</a><a href="#cases">Ситуации из жизни</a><a href="#lab">Практика в деле</a><a href="#me">Моя карта</a><a href="#map">Как всё связано</a><a href="#story">Одна ситуация целиком</a><a href="#words">Словарь</a><button type="button" data-set>Настройки</button><button type="button" data-help>Помощь, если плохо</button></div><details class="dday"><summary>28 дней по порядку</summary><div class="cols">${STAGES.map(s => `<div><h2>${s.name}</h2><ol>${CH.filter(c => c.st === s.n).map(c => `<li class="${S.done[c.id] ? 'on' : ''}" ${cur === c.id ? 'aria-current="page"' : ''}><a href="#${c.id}">${g(c.title)}</a> <small>день ${dayOf(c.id)}</small></li>`).join('')}</ol></div>`).join('')}</div></details>`;
+  $('#foot').innerHTML = `<div class="in tri"><div><h3>Распутать клубок</h3><p>Для самопознания. Не заменяет психотерапевта и врача. Если тебе опасно или хочется причинить себе вред, звони 112 или в экстренную службу своей страны.</p></div><div><h4>Идти</h4><a href="#start">Карта жизни</a><br><a href="#start" data-today>28 дней на одной нити</a><br><a href="#topics">Темы</a><br><a href="#us">Она и он</a><br><a href="#now">Прямо сейчас</a><br><a href="#cases">Ситуации из жизни</a><br><a href="#lab">Практика в деле</a><br><a href="#story">Одна ситуация целиком</a><br><a href="#map">Как всё связано</a><br><a href="#me">Моя карта</a></div><div><h4>Проверить</h4><a href="#why">Почему такой порядок</a><br><a href="#honest">Что тут наука, а что образ</a><br><a href="#words">Словарь</a><br><button type="button" class="lnk" data-help>Помощь, если плохо</button><br><button type="button" class="lnk" data-set>Настройки</button></div></div>`;
 }
-const openDrawer = on => { drawer.hidden = !on; $('#b-path').setAttribute('aria-expanded', on); };
+/* Меню это и есть карта: на широком экране целиком, на телефоне пять краёв списком */
+const openDrawer = (on, reg = '') => { drawer.hidden = !on; $('#b-path').setAttribute('aria-expanded', on && !reg); drawer.dataset.reg = on ? reg : ''; $$('#strip button').forEach(b => b.setAttribute('aria-expanded', on && b.dataset.reg === reg)); if (!on) return; const m = $('.dmap', drawer); if (innerWidth >= 960) { m.className = 'dmap'; m.innerHTML = '<div></div>'; W.world(m.firstChild, 'menu'); if (reg) m.firstChild.reg(reg); } else { const at = wOf(cur); m.className = 'dmap dl'; m.innerHTML = g(`<p class="mw">Вся жизнь на одной карте. Открой край и иди, куда нужно.</p>${WR.map(r => `<details class="s${r[2]}" ${at && WM[at][1] === r[0] ? 'open' : ''}><summary>${r[1]}</summary><div>${Object.keys(WM).filter(k => WM[k][1] === r[0]).map(k => `<a href="${wHref(k)}" ${k === at ? 'aria-current="page"' : ''}>${WM[k][0]}</a>`).join('')}</div></details>`).join('')}`); } drawer.scrollTop = 0; };
 
 function route() {
   Voice.stop(); const id = location.hash.slice(1) || 'start', c = CH.find(c => c.id === id); if (!c && !P[id]) { if (id === 'main-content') return; location.hash = '#start'; return; }
   cur = id; openDrawer(false); main.innerHTML = g((c ? chapter(c) : P[id]()) + (c ? '' : flowBar(id))); mount(main); G3.clear(); popOff(); linkPage(); chrome(); spy();
   const h = $('h1', main); document.title = 'Распутать клубок';
   if (!first) { scrollTo(0, 0); h.tabIndex = -1; h.focus({ preventScroll: true }); } first = false;
-  const T = TOPIC[id.slice(2)]; if (c || T) { const cv0 = $('canvas[data-thread],canvas[data-thread2]', main), [bg, col] = COL((c || T).st), t = threadOn(cv0, { shape: samplePath(SHAPES[(c || T).id]), bg, col, t: 0 }); t.to(1, 2100); t.cv.onclick = () => t.to(0, 700, () => t.to(1, 1600)); $$('[data-say]', main).forEach(b => b.onclick = () => { const x = $$('.know .body', main)[b.dataset.say].cloneNode(true); $('.say', x).remove(); Voice.say(x.textContent.replace(/\s+/g, ' ').trim(), b); }); }
+  const T = TOPIC[id.slice(2)]; if (c || T) { $$('[data-say]', main).forEach(b => b.onclick = () => { const x = $$('.know .body', main)[b.dataset.say].cloneNode(true); $('.say', x).remove(); Voice.say(x.textContent.replace(/\s+/g, ' ').trim(), b); }); }
   if (c) paging(c);
   if (T) { const f = $('.idea', main); if (wantIdea) { const i = wantIdea; wantIdea = ''; openIdea(i); } else { f.open = true; fillIdea(f); } if (wantPart) { $('#tp-' + wantPart)?.scrollIntoView({ block: 'start' }); wantPart = ''; } }
-  if (id === 'start') { const td = toDay; toDay = false; if (td && !wantWalk) wantWalk = nowDay()?.n || 0; level(); if (td && !$('#hero').classList.contains('g3')) $('#today')?.scrollIntoView({ block: 'center' }); }
+  if (id === 'start') { toDay = false; wantWalk = 0; $('#world .way')?.scrollIntoView({ block: 'start' }); } if (id === 'way') level();
   if (id === 'topics') { $('#tq').addEventListener('input', findUp); if (goWeb) { goWeb = false; $('#web').scrollIntoView({ block: 'start' }); } }
-  if (id === 'map' && goNet) { goNet = false; $('[data-w=net]', main).previousElementSibling.scrollIntoView({ block: 'start' }); }
-  if (id === 'words') { $('#wq').addEventListener('input', wordsUp); wordsUp(); }
+  if (id === 'map' && goNet) { goNet = false; const sk = $('[data-w=sky]', main); sk.go(mapSel); sk.previousElementSibling.scrollIntoView({ block: 'start' }); }
+  if (id === 'words') $('#wq').addEventListener('input', () => $('.dct').up());
 }
 
 function knot() {
@@ -45,7 +46,9 @@ const SET = () => `<h2 id="dlg-h">Настройки</h2><h4>Обращатьс�
 const backup = () => saveFile('klubok-kopiya.json', JSON.stringify(S, null, 1));
 const redraw = () => { const y = scrollY; first = true; route(); scrollTo(0, y); };
 
-$('#b-path').onclick = () => openDrawer(drawer.hidden);
+$('#b-path').onclick = () => openDrawer(drawer.hidden || !!drawer.dataset.reg);
+$('#strip').onclick = e => { const b = e.target.closest('[data-reg]'), m = cur === 'start' && $('#world .wld'); if (b && m) { openDrawer(false); if (m.dataset.r !== b.dataset.reg || !$('[data-wr][aria-pressed=true]', m)) m.reg(b.dataset.reg); m.dataset.r = b.dataset.reg; m.scrollIntoView({ behavior: calm ? 'auto' : 'smooth', block: 'start' }); } else if (b) openDrawer(drawer.hidden || drawer.dataset.reg !== b.dataset.reg, b.dataset.reg); };
+document.addEventListener('pointerdown', e => { if (!drawer.hidden && !e.target.closest('#drawer,#top')) openDrawer(false); });
 $('#b-sos').onclick = () => { openDrawer(false); openDlg(SOS()); };
 $('#skip').onclick = e => { e.preventDefault(); main.focus(); };
 dlg.addEventListener('click', e => { if (e.target === dlg || e.target.closest('[data-x]') || e.target.closest('a[href^="#"]')) dlg.close(); });
@@ -64,14 +67,15 @@ document.addEventListener('click', e => {
   if (q('[data-set]')) { openDrawer(false); openDlg(SET()); }
   if (q('[data-help]')) { openDrawer(false); openDlg(SOS()); }
   if (b = q('[data-jump]')) { const s = document.getElementById(b.dataset.jump); s.scrollIntoView({ behavior: calm ? 'auto' : 'smooth', block: 'start' }); $('button', s)?.focus({ preventScroll: true }); }
-  if (q('[data-today]')) { if (cur === 'start') { e.preventDefault(); $('#today')?.scrollIntoView({ behavior: calm ? 'auto' : 'smooth', block: 'center' }); } else toDay = true; }
+  if (q('[data-today]')) { if (cur === 'start') { e.preventDefault(); const m = $('#world [data-w]'); m.layer('way'); m.scrollIntoView({ behavior: calm ? 'auto' : 'smooth', block: 'start' }); } else toDay = true; }
   if (b = q('[data-life]')) wantLife = b.dataset.life;
+  if (b = q('[data-wgo]')) { wGo = b.dataset.wgo; if (cur === 'start') { e.preventDefault(); const k = wGo; wGo = ''; $('#world [data-w]').pick(k); } }
   if (q('[data-quit]')) return location.replace('about:blank');
   if (q('[data-easy]')) { S.easy = !S.easy; save(); root.classList.toggle('easy', S.easy); $$('[data-easy]').forEach(x => x.setAttribute('aria-pressed', S.easy)); }
   if (q('[data-backup]')) backup();
   if (q('[data-copyme]')) copy(meText());
   if (b = q('[data-copyfrom]')) copy($(b.dataset.copyfrom).innerText.trim());
-  if (b = q('[data-node]')) { mapSel = b.dataset.node; const nt = cur === 'map' && $('[data-w=net]', main); if (nt) { e.preventDefault(); nt.go(mapSel); nt.scrollIntoView({ behavior: calm ? 'auto' : 'smooth', block: 'start' }); } else goNet = cur !== 'map'; }
+  if (b = q('[data-node]')) { mapSel = b.dataset.node; const nt = cur === 'map' && $('[data-w=sky]', main); if (nt) { e.preventDefault(); nt.go(mapSel); nt.scrollIntoView({ behavior: calm ? 'auto' : 'smooth', block: 'start' }); } else goNet = cur !== 'map'; }
   if (b = q('a[data-pos]')) { const k = b.getAttribute('href').slice(1); (S.pos ||= {})[k] = +b.dataset.pos; save(); if (cur === k) { e.preventDefault(); redraw(); $('.knots', main).scrollIntoView({ block: 'start' }); } }
   if (b = q('[data-nowi]')) nowI = +b.dataset.nowi;
   if (b = q('[data-web]')) { webSel = b.dataset.web; goWeb = true; }
@@ -86,7 +90,7 @@ document.addEventListener('click', e => {
 });
 document.addEventListener('toggle', e => { if (e.target.matches?.('.idea') && e.target.open) fillIdea(e.target); }, true);
 document.addEventListener('change', async e => {
-  if (cur === 'start' && e.target.id.startsWith('c-d-')) { setTimeout(() => { redraw(); document.getElementById(e.target.id)?.focus({ preventScroll: true }); }, 60); return; }
+  if (cur === 'way' && e.target.id.startsWith('c-d-')) { setTimeout(() => { redraw(); document.getElementById(e.target.id)?.focus({ preventScroll: true }); }, 60); return; }
   if (e.target.id !== 'imp' || !e.target.files[0]) return;
   try { const d = JSON.parse(await e.target.files[0].text()); if (d?.v !== 1 || typeof d.f !== 'object') throw 0; S = Object.assign(blank(), d); save(); dlg.close(); redraw(); toast('Копия загружена'); } catch (x) { toast('Это не похоже на копию с этого сайта'); }
 });

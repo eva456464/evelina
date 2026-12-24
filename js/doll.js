@@ -1,0 +1,35 @@
+/* ---------- Матрёшка: под каждой ситуацией ещё слой, и ещё один. Открываешь столько, сколько хочешь ----------
+   Сначала развилка, потом честный вопрос «а у тебя как?», потом слои */
+const DL = {}, dollOf = (t, i) => (DL[t] ||= DOLL[t].split('\n').map(r => r.trim().split(' / ')))[i], S_dm = k => (S.dm ||= {})[k] ||= { d: 0 };
+const DLN = [['что видно', 'ink'], ['чувство', 'hot'], ['что бережёт', 'copper'], ['где началось', 'cool'], ['чего хочется', 'good']];
+const lifeBy = k => lifeAll().find(x => `${x.t}:${x.i}` === k);
+const LIKE = [['do', 'Так и делаю', 'Значит, у тебя тут ровно. Чинить нечего, и это тоже ответ.'], ['stuck', 'Знаю, как лучше, но не выходит', ''], ['why', 'Не понимаю, почему я так', ''], ['no', 'У меня такого не бывает', 'И хорошо. Можешь открыть слои просто из интереса или взять другую ситуацию.']];
+W.doll = (el, k) => {
+  const x = lifeBy(k), L = dollOf(x.t, x.i), m = () => S_dm(k), nd = nodeNear(x.p), P1 = ideaOf(x.p).p, pn = low1(P1.h.replace(/[.?!]$/, '')), C1 = x.cs && caseOf(x.cs); let pick = false, F = null;
+  el.innerHTML = g(`<div class="dla"><h4>А у тебя как?</h4><div class="chips" role="group" aria-label="А у тебя как?">${LIKE.map(([a, t]) => `<button type="button" class="chip" data-a="${a}">${t}</button>`).join('')}</div><div class="dlb" aria-live="polite"></div></div><div class="dlw"><figure class="sf dlf"><canvas role="img" aria-label="Пять слоёв ситуации, один внутри другого"></canvas><figcaption class="sr"></figcaption></figure><div class="dlt" aria-live="polite"></div></div>`);
+  const fo = () => m().f || L[0], T = i => [x.n, m().f && m().f !== L[0] ? FEELS[m().f][1] : L[1], L[2], L[3], `Тебе нужно, ${L[4]}.`][i];
+  picture($('.dlf', el), { init: s => { s.n = s.m = m().d; }, say: () => '', own: (_, cv) => { cv.style.cursor = 'pointer'; cv.addEventListener('click', () => step(m().d < 4 ? m().d + 1 : 0)); },
+    draw: (d, s) => { const { w, h } = d, X = w * .3, b = h * .97, H0 = Math.min(h * .93, w * .95); F = s; const cop = d.mix('hot', [214, 150, 90], .55), C = ['ink', 'hot', cop, 'cool', 'good'];
+      for (let i = 0; i < 5; i++) { const H = H0 * [1, .8, .61, .43, .26][i], o = clip(s.m - i), here = clip(s.m - i + 1) * (1 - o), vis = i <= s.m + .02; if (here > .01 || i === 0) { d.per(X, b - o * 26, H, C[i], (1 - o) * (i ? here : 1), { wide: 1.5 }); } if (o > .02) d.per(X, b, H, C[i], .75 * o, { out: 1, wide: 1.5, lw: 3 }); if (!vis || (i > 0 && here < .5 && o < .02)) d.per(X, b, H, 'paper', .34, { out: 1, wide: 1.5, lw: 2, dash: [2, 7] });
+        const y = h * (.1 + i * .2), on = i <= s.m + .4, now = Math.abs(s.m - i) < .5, tx = w * .62, ex = X + H * .19; d.L([[ex, b - H * .52], [tx - 34, y], [tx - 10, y]], C[i], now ? 4 : 2.5, on ? 1 : .18); d.D(tx - 6, y, now ? 8 : 5.5, C[i], on ? 1 : .3); d.T(DLN[i][0], tx + 10, y, { a: 'l', b: now, c: on ? C[i] : 'soft', al: on ? 1 : .55, mw: w * .34 }); }
+      if (s.m > 3.6) d.G(X, b - H0 * .13, 60 + 6 * sin(s.t * 2), 'good', .35); } });
+  const go = (i, a) => { F = $('.dlf', el).see; F.s.n = i; F.run(); };
+  const txt = () => {
+    const i = m().d, B = $('.dlt', el);
+    B.innerHTML = g(i === 0 ? `<p class="dln">Слой за слоем</p><h4>Внутри ещё четыре слоя</h4><p>Снаружи видно только поступок. Открывай по одному и останавливайся, где захочешь.</p><div class="row"><button type="button" class="btn" data-o="1">Открыть первый слой</button></div>`
+      : `<ol class="dlo">${[1, 2, 3, 4].filter(j => j <= i).map(j => `<li class="c${j}${j === i ? ' now' : ''}"><small>${['', 'Под этим ' + FEELS[fo()][0], 'Что это бережёт', 'Где это могло начаться', 'Самая сердцевина'][j]}</small><span>${T(j)}</span></li>`).join('')}</ol>${i === 1 ? (pick ? `<p class="dlq">Что ближе к твоему?</p><div class="chips">${Object.entries(FEELS).map(([f, v]) => `<button type="button" class="chip" data-f="${f}" aria-pressed="${f === fo()}">${v[0]}</button>`).join('')}</div>` : `<p class="dlq"><button type="button" class="lnk" data-pk>У меня там другое чувство</button></p>`) : i === 3 ? '<p class="dlq">Это частая версия, а не диагноз. Не похоже? Просто иди дальше.</p>' : ''}
+        ${i < 4 ? `<div class="row"><button type="button" class="btn" data-o="${i + 1}">${['', 'А что это бережёт?', 'Откуда это взялось?', 'Чего на самом деле хочется?'][i]}</button><button type="button" class="btn g" data-idea="${x.p}">Мне хватит, дай дело</button></div>`
+        : `<div class="dle"><p><b>Как дать себе это уже сегодня.</b> Начни с малого: ${pn}${P1.time ? `, ${P1.time}` : ''}.</p><div class="row"><button type="button" class="btn" data-idea="${x.p}">Попробовать</button>${nd ? `<a class="btn g" href="#map" data-node="${nd}">Показать на всей карте</a>` : ''}</div>${C1 || x.st ? `<p class="lfm">Можно ещё глубже: ${[C1 && `<a href="#c-${x.cs}">разбор «${C1.n}»</a>`, x.st && `<button type="button" class="lnk" data-story="${x.st}" data-to="story">такая же боль целиком, от детства до нового поведения</button>`].filter(Boolean).join(' или ')}</p>` : ''}<p class="dlq"><button type="button" class="lnk" data-o="0">Закрыть матрёшку</button></p></div>`}`);
+  };
+  const step = i => { m().d = i; pick = false; save(); txt(); go(i); el.dispatchEvent(new CustomEvent('depth', { bubbles: true, detail: k })); };
+  const ans = () => { const a = m().a, B = $('.dlb', el), bk = m().b, q = LIKE.find(z => z[0] === a); $$('[data-a]', el).forEach(b => b.setAttribute('aria-pressed', b.dataset.a === a));
+    B.innerHTML = g(!a ? '' : a === 'stuck' ? `<p class="dlq">Что мешает? Выбери самое похожее.</p><div class="opts dlr">${Object.entries(BARS).map(([z, v]) => `<button type="button" class="opt" data-b="${z}" aria-pressed="${z === bk}">${v[0]}</button>`).join('')}</div>${bk ? (v => `<div class="dlc"><p><b>${v[1]}</b></p><p>${v[2]}</p><div class="row"><button type="button" class="btn g" data-idea="${v[3]}">Разобрать: ${low1(ideaOf(v[3]).h)}</button></div></div>`)(BARS[bk]) : ''}` : a === 'why' ? '<p>Нормально не понимать. Открывай слои по одному. Где отзовётся, там и твоё.</p>' : `<p>${q[2]}</p>`); };
+  el.addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; const D = b.dataset;
+    if (D.a) { m().a = m().a === D.a ? '' : D.a; save(); ans(); if (m().a === 'why' && !m().d) step(1); $(`[data-a="${D.a}"]`, el).focus({ preventScroll: true }); el.dispatchEvent(new CustomEvent('depth', { bubbles: true, detail: k })); }
+    else if (D.b) { m().b = D.b; save(); ans(); $(`[data-b="${D.b}"]`, el).focus({ preventScroll: true }); }
+    else if (D.o) { step(+D.o); $('.dlt .btn, .dlt [data-o]', el)?.focus({ preventScroll: true }); }
+    else if ('pk' in D) { pick = true; txt(); $('[data-f]', el).focus({ preventScroll: true }); }
+    else if (D.f) { m().f = D.f; save(); txt(); $('.dlt .btn', el).focus({ preventScroll: true }); } });
+  ans(); txt();
+};
+const pips = k => { const q = S.dm?.[k]; return !q || !(q.d || q.a) ? '' : `<i class="pip" title="Открыто слоёв: ${q.d}">${q.a === 'do' ? '✓' : [1, 2, 3, 4].map(i => `<u class="${i <= q.d ? 'on' : ''}"></u>`).join('')}</i>`; };
