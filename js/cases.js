@@ -18,14 +18,14 @@ W.loop4 = (el, k) => {
     tick: (s, dt) => { s.f = s.f.map((x, i) => x + (+(i === q) - x) * Math.min(1, dt * 6)); lfGo(s, 'o', +(q >= 0), dt, 4); s.u = ((s.u || 0) + dt * (q >= 0 ? .2 : .13)) % 1; },
     xy: (s, x, y) => { const n = x < .5 ? (y < .5 ? 0 : 3) : y < .5 ? 1 : 2; if (n !== q) { q = n; up(); } },
     draw(d, s) {
-      const { w, h } = d, cx = w / 2, cy = h * .5, A = Math.min(w * .3, 210), B = h * .235, o = s.d.o || 0;
+      const { w, h } = d, cx = w / 2, cy = h * .5, A = Math.min(w * .32, 240), B = h * .2, o = s.d.o || 0;
       const pt = a => { const c1 = cos(a), s1 = sin(a), e = .72; return [cx + A * Math.sign(c1) * Math.abs(c1) ** e, cy + B * Math.sign(s1) * Math.abs(s1) ** e]; };
       const AN = [-.75, -.25, .25, .75].map(x => x * Math.PI), arc = i => Array.from({ length: 41 }, (_, j) => pt(AN[i] + j / 40 * Math.PI / 2)), heat = d.mix('hot', 'line', o);
-      for (let i = 0; i < 4; i++) { const P = arc(i), cut = s.f[i]; d.L(P, heat, mixn(7, 4, o), 1 - cut * .8, cut > .5 ? [2, 11] : 0); const m = d.on(P, .56), n = d.on(P, .5), a = Math.atan2(m[1] - n[1], m[0] - n[0]); if (cut < .5) d.L([[m[0] - 13 * cos(a - .6), m[1] - 13 * sin(a - .6)], m, [m[0] - 13 * cos(a + .6), m[1] - 13 * sin(a + .6)]], heat, mixn(6, 4, o)); }
+      for (let i = 0; i < 4; i++) { const P = arc(i), cut = s.f[i]; d.L(P, heat, mixn(7, 4, o), 1 - cut * .8, cut > .5 ? [2, 11] : 0); const m = d.on(P, .56), n = d.on(P, .5), a = Math.atan2(m[1] - n[1], m[0] - n[0]); if (cut < .5) d.L([[m[0] - 9 * cos(a - .55), m[1] - 9 * sin(a - .55)], m, [m[0] - 9 * cos(a + .55), m[1] - 9 * sin(a + .55)]], heat, 4); }
       if (q >= 0) { const p = pt(AN[q]), P = d.bz(p[0], p[1], mixn(p[0], cx, .15), mixn(p[1], cy, .7), mixn(p[0], cx, .5), cy, cx, cy); d.G(cx, cy, 90 * o, 'good', .6 * o); d.L(d.cut(P, 0, o), 'good', 9, o); d.me(...d.on(P, Math.min(1, s.u * 1.5)), 'ink', 10); }
       else { const u = s.u * 4, i = Math.floor(u) % 4; d.me(...d.on(arc(i), u - Math.floor(u)), 'ink', 11); }
       d.D(cx, cy, 6 + 9 * o, d.mix('soft', 'good', o)); d.T(o > .5 ? c.z : 'нажми на любое место', cx, cy + (o > .5 ? 34 : 26), { b: o > .5, c: o > .5 ? 'good' : 'soft', mw: A * 1.5 });
-      c.L.forEach((x, i) => { const p = pt(AN[i]); d.D(p[0], p[1], 13 + s.f[i] * 6, s.f[i] > .5 ? 'good' : o > .5 ? 'soft' : 'hot'); d.T(x[0], clip(p[0], w * .24, w * .76), i < 2 ? p[1] - 40 : p[1] + 40, { mw: w * .45, b: s.f[i] > .5, c: s.f[i] > .5 ? 'good' : 'ink' }); });
+      c.L.forEach((x, i) => { const p = pt(AN[i]); d.D(p[0], p[1], 8 + s.f[i] * 4, s.f[i] > .5 ? 'good' : o > .5 ? 'soft' : 'hot'); d.T(x[0], clip(p[0], w * .22, w * .78), i < 2 ? cy - B - 30 : cy + B + 30, { mw: w * .4, b: s.f[i] > .5, c: s.f[i] > .5 ? 'good' : 'ink' }); });
     },
     say: () => q < 0 ? 'Круг крутится сам, пока на него не смотришь. Разорвать хватит в одном месте. Выбери, где тебе проще.' : `<b>Выход отсюда.</b> ${c.L[q][1]}`
   });
@@ -35,10 +35,11 @@ W.loop4 = (el, k) => {
 
 const caseTo = i => i === '#us' ? ['#us', 'Она и он', ''] : i.startsWith('#t-') ? [i, TOPIC[i.slice(3)].n, ''] : i.startsWith('#c-') ? [i, caseOf(i.slice(3)).n, ''] : [`#t-${topicOfIdea(i)}`, ideaOf(i).h, ` data-idea="${i}"`];
 const casePage = c => `<article class="cs"><section class="band s2 fill ph"><div class="in two"><div><p class="where"><a href="#cases">Случаи</a> · ${CSG.find(x => x[1] === c.g)[0].toLowerCase()}</p><h1 id="h1" tabindex="-1">${c.n}</h1></div><div><p>${c.q}</p>${c.top || ''}</div></div></section>
+${leadOf('c-' + c.k)}
 <section class="band"><div class="in"><h2>${c.L ? 'Как это крутится' : c.wh}</h2>${c.L ? `<div data-w="loop4" data-a="${c.k}"></div>` : c.body}</div></section>
 <section class="band soft know"><div class="in"><h2>Почему так</h2><div class="${SEE.cw[c.k] ? 'two' : ''}">${see('cw', c.k)}<div class="body">${c.m}${c.ok ? `<div class="okb"><h3>Когда чинить нечего</h3>${c.ok}</div>` : ''}</div></div></div></section>
 <section class="band pr do"><div class="in"><h2>Что помогает</h2><p class="mw">${c.hl || 'Сверху то, у чего опора крепче. Хватит одного. Попробуй неделю и сравни.'}</p>${w(PICK[c.k] ? 'pik' : 'helps', c.k)}${c.no ? `<p class="nb"><b>Чего лучше не делать.</b> ${c.no}</p>` : ''}<p class="cau"><b>Когда к специалисту.</b> ${c.s}</p></div></section>
-<section class="band soft"><div class="in"><h2>С чем это связано</h2><p class="mw">Слева то, откуда берётся. Справа то, к чему ведёт. Нажми на слово и иди дальше.</p>${w('net', caseNodes(c).join())}<h3 class="mt2">Куда пойти дальше</h3><ul class="tln">${c.to.map(([i, t]) => { const L = caseTo(i); return `<li><a href="${L[0]}"${L[2]}>${L[1]}</a><span>${t}</span></li>`; }).join('')}</ul></div></section>
+<section class="band soft"><div class="in"><h2>С чем это связано</h2><p class="mw">Слева то, откуда берётся. Справа то, к чему ведёт. Нажми на слово и иди дальше.</p>${w('net', caseNodes(c).join())}</div></section>
 <section class="band"><div class="in"><h2>Откуда известно</h2><ul class="srcs">${c.src.map(x => `<li><a href="${x[1]}" target="_blank" rel="noopener">${x[0]}</a></li>`).join('')}</ul></div></section></article>`;
 P.cases = () => `<section class="band s2 fill ph"><div class="in two"><div><h1 id="h1" tabindex="-1">Ситуации из жизни</h1></div><div><p>Сначала найди свою: где это происходит и что внутри. Пройди развилку, увидишь оба пути. Ниже большие темы вроде ревности, развода и горя, разобранные подробно.</p></div></div></section><section class="band"><div class="in">${w('life', 'all')}</div></section><section class="band soft"><div class="in"><h2>Подробные разборы</h2><p class="mw">Выбери случай. Картинка сразу покажет, как он держится, а внутри четыре места, где его можно разорвать.</p>${w('casep')}</div></section>`;
 
